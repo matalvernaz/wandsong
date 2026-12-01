@@ -11,7 +11,7 @@ Status: the goal is Matt's (he asked for this work twice on Nov 30). The order a
 below are proposals he hasn't confirmed yet. The prerequisite is done: the startup heap
 corruption is fixed (ce2ac71, CLAUDE.md's first hard-won rule).
 
-## Principles (Matt's, Nov 30; the same for his other access mod)
+## Principles (Matt's, Nov 30)
 
 - The game's sound engine for cues: placed in the world, under the game's volume sliders,
   paused when the game pauses.
@@ -56,7 +56,8 @@ Bolted on (each one a candidate):
   was taken; which are menu, Revelio, collectible or chest sounds is unknown (a probe should list
   them). Cues the game has no sound for (walls, ledges) stay in audio_bridge, but should follow
   the game's volume settings (PhoenixGameSettings, read the way gamesettings.lua reads its
-  accessibility values) and stop when the game pauses.
+  accessibility values). They already stop outside gameplay, pause included (world.lua's gate
+  calls audio.stop_all).
 - Revelio as the scan: BP_RevelioSpell_C is in the object dump (the name only; which events
   fire is untested). Idea: casting Revelio with the game's own key sounds what it reveals around
   the player, nearest first, and the scanner then browses that set.
