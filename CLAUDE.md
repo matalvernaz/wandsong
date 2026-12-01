@@ -120,7 +120,7 @@ In the game's Mods\Wandsong\ folder:
   (called before the first hook) wraps UE4SS's leaky registration functions (host.LEAKY) so
   that while main.lua loads each call is followed by input_bridge.anchor_root_stack;
   root_stack_loaded (before dispatch.open) logs "root stack: N hook threads kept in the
-  registry instead" (52 now). See the first hard-won rule.
+  registry instead" (51 now). See the first hard-won rule.
 - diag.lua: log and trace files; wraps print so every module's log lands in the file.
 - dispatch.lua: the one game-thread dispatcher (run, later, every), throttled to 100 ms through
   persistent Blueprint ReceiveTick/Tick hooks. At most one ExecuteInGameThread fallback is
@@ -287,9 +287,10 @@ In the game's Mods\Wandsong\ folder:
   stack is 40 slots plus 5 spare, and from the 46th such registration on each one wrote a
   thread over the next heap block. That was the startup heap corruption seen from Oct 7 to
   Nov 17 (0xc0000374, corrupt free lists, faults in Steam's overlay and NVIDIA's driver): the
-  mod made 52. Under light page heap (Nov 30) the next block was the Lua registry and the first
-  fallback's luaL_ref crashed on it; the dump showed the 52 threads and the stack top 8 slots
-  past the block. host.guard_root_stack moves them into the registry after each call while
+  mod makes 51 (50 RegisterCustomEvent, one RegisterLoadMapPostHook). Under light page heap
+  (Nov 30) the next block was the Lua registry and the first fallback's luaL_ref crashed on it;
+  the dump showed 52 threads (the 52nd that ExecuteInGameThread's own, not yet popped) and the
+  stack top 8 slots past the block. host.guard_root_stack moves them into the registry after each call while
   main.lua loads (native/root_stack.cpp). Make these registrations only while main.lua loads:
   afterwards ExecuteInGameThread pushes and pops on the root stack from other threads, so a
   late one is only logged and its thread stays there. New UE4SS versions: check

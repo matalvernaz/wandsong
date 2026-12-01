@@ -63,8 +63,8 @@ end
 
 -- UE4SS 3.0.1 functions that leave their hook's Lua thread on the root Lua stack for good
 -- (LuaMod.cpp: make_hook_state with nothing popping it). The root stack holds 45, nothing
--- makes room, and from the 46th on each one overwrote the heap block after it: Wandsong's 52
--- (51 RegisterCustomEvent, one RegisterLoadMapPostHook) were the startup heap corruption
+-- makes room, and from the 46th on each one overwrote the heap block after it: Wandsong's 51
+-- (50 RegisterCustomEvent, one RegisterLoadMapPostHook) were the startup heap corruption
 -- (native/root_stack.cpp; the private notebook, Nov 30, 2026).
 M.LEAKY = { "RegisterCustomEvent", "RegisterLoadMapPreHook", "RegisterLoadMapPostHook",
     "NotifyOnNewObject", "RegisterInitGameStatePreHook", "RegisterInitGameStatePostHook",
@@ -117,7 +117,7 @@ function M.guard_root_stack(fn)
 end
 
 --- End of main.lua's loading: a last sweep, then later calls are only logged. Returns how many
---- threads were moved in all (Wandsong: 52).
+--- threads were moved in all (Wandsong: 51).
 function M.root_stack_loaded()
     if not anchor_fn then return 0 end
     anchor("loading")

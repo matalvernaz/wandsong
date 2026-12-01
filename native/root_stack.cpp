@@ -6,9 +6,10 @@
 // handlers. Nothing makes room first (no lua_checkstack), and main.lua runs on another thread
 // (m_main_lua), so nothing ever clears them either. A new state's stack is 40 slots plus 5
 // spare: from the 46th such registration on, each one writes a thread over the heap block
-// after the stack. Wandsong made 52, and that was the intermittent startup heap corruption
-// (the private notebook, Nov 30, 2026: a dump showed 52 threads on the root stack, its top 8
-// slots past the end of the block, over the Lua registry).
+// after the stack. Wandsong makes 51, and that was the intermittent startup heap corruption
+// (the private notebook, Nov 30, 2026: a dump showed those 51 threads on the root stack plus
+// the crashing ExecuteInGameThread's own, its top 8 slots past the end of the block, over the
+// Lua registry).
 //
 // wandsong_anchor_root_stack moves whatever is on the idle root stack into a table in the
 // registry, where the threads stay referenced (so they stay alive, as they did on the stack),

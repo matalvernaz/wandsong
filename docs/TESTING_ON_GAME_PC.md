@@ -83,6 +83,11 @@ their `.prev.log` files. Also keep `Phoenix\Binaries\Win64\UE4SS.log` and any ne
 `%LOCALAPPDATA%\Hogwarts Legacy\Saved\Crashes\`. Copy them before several restarts rotate them.
 F8 adds a `PLAYER MARK` with recent speech.
 
+- `root stack: 51 hook threads kept in the registry instead` (host.lua) should appear once per
+  start, just before `loaded`. Without it, or with `root stack guard off`, or with
+  `nothing moved after` / `late Register...` lines, UE4SS's hook threads are piling up on its
+  root Lua stack again, the cause of the startup heap corruption (CLAUDE.md, first hard-won
+  rule). The number grows with the mod's RegisterCustomEvent hooks; it must never be missing.
 - `dispatcher: Blueprint tick` should appear once gameplay/widgets are ticking. While this
   driver runs, `fallback posts` should stop continually rising. Fallback is expected at startup
   or on a screen with no ticking Blueprint. On UE4SS 3.0.1, completed fallback callbacks should
