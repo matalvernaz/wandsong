@@ -10,12 +10,17 @@
  *                                     camera exactly as the player's own mouse does
  *   input_bridge.down(vk)          -> true while that key is held, and only while this game's
  *                                     window has focus (steering the wand in a spell lesson)
+ *   input_bridge.anchor_root_stack() -> how many hook threads it moved off UE4SS's root Lua
+ *                                     stack into the registry (root_stack.cpp; host.lua calls
+ *                                     it while main.lua loads). Here because this module is
+ *                                     small and loads first.
  */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include "lua.h"
 #include "lauxlib.h"
 #include "lua_lock.h"
+#include "root_stack.h"
 
 static int game_focused(void) {
     HWND w = GetForegroundWindow();
@@ -83,6 +88,7 @@ static const luaL_Reg funcs[] = {
     {"key", l_key},
     {"mouse_move", l_mouse_move},
     {"lua_lock", wandsong_lua_lock_report},
+    {"anchor_root_stack", wandsong_anchor_root_stack},
     {NULL, NULL},
 };
 

@@ -61,4 +61,72 @@ function M.guard(path)
     return false
 end
 
+-- UE4SS 3.0.1 functions that leave their hook's Lua thread on the root Lua stack for good
+-- (LuaMod.cpp: make_hook_state with nothing popping it). The root stack holds 45, nothing
+-- makes room, and from the 46th on each one overwrote the heap block after it: Wandsong's 52
+-- (51 RegisterCustomEvent, one RegisterLoadMapPostHook) were the startup heap corruption
+-- (native/root_stack.cpp; the private notebook, Nov 30, 2026).
+M.LEAKY = { "RegisterCustomEvent", "RegisterLoadMapPreHook", "RegisterLoadMapPostHook",
+    "NotifyOnNewObject", "RegisterInitGameStatePreHook", "RegisterInitGameStatePostHook",
+    "RegisterBeginPlayPreHook", "RegisterBeginPlayPostHook", "RegisterProcessConsoleExecPreHook",
+    "RegisterProcessConsoleExecPostHook", "RegisterCallFunctionByNameWithArgumentsPreHook",
+    "RegisterCallFunctionByNameWithArgumentsPostHook", "RegisterULocalPlayerExecPreHook",
+    "RegisterULocalPlayerExecPostHook", "RegisterConsoleCommandGlobalHandler",
+    "RegisterConsoleCommandHandler" }
+
+local anchor_fn, loading, anchored, late = nil, false, 0, 0
+
+local function anchor(after)
+    local n = anchor_fn()
+    if n > 0 then anchored = anchored + n
+    elseif n < 0 then log("root stack: nothing moved after " .. after .. " (reason " .. n .. ")") end
+end
+
+--- While main.lua loads: after each of those calls, move the threads it left on the root stack
+--- into the registry (input_bridge.anchor_root_stack), where they stay alive and take no stack.
+--- Only then: afterwards UE4SS's ExecuteInGameThread uses the root stack from other threads, so
+--- a later call is logged instead (Wandsong makes none). `fn` replaces the native function
+--- (tests). False, with the reason logged, when there's no native function to do it.
+function M.guard_root_stack(fn)
+    if not fn then
+        local ok, ib = pcall(require, "input_bridge")
+        fn = ok and type(ib) == "table" and ib.anchor_root_stack
+        if type(fn) ~= "function" then
+            log("root stack guard off: " .. (ok and "input_bridge has no anchor_root_stack" or tostring(ib)))
+            return false
+        end
+    end
+    anchor_fn, loading = fn, true
+    anchor("startup")
+    for _, name in ipairs(M.LEAKY) do
+        local raw = rawget(_G, name)
+        if type(raw) == "function" then
+            _G[name] = function(...)
+                local r = table.pack(pcall(raw, ...))
+                if loading then anchor(name)
+                else
+                    late = late + 1
+                    log("late " .. name .. ": its hook thread stays on UE4SS's root Lua stack")
+                end
+                if not r[1] then error(r[2], 0) end
+                return table.unpack(r, 2, r.n)
+            end
+        end
+    end
+    return true
+end
+
+--- End of main.lua's loading: a last sweep, then later calls are only logged. Returns how many
+--- threads were moved in all (Wandsong: 52).
+function M.root_stack_loaded()
+    if not anchor_fn then return 0 end
+    anchor("loading")
+    loading = false
+    log("root stack: " .. anchored .. " hook threads kept in the registry instead")
+    return anchored
+end
+
+--- How many threads were moved, and how many calls came too late to move theirs.
+function M.root_stack_stats() return anchored, late end
+
 return M

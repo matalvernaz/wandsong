@@ -116,7 +116,11 @@ In the game's Mods\Wandsong\ folder:
   and work on UE4SS's state, so on another Lua (UE4SS's rolling test build: Lua 5.4.7, yet
   GetVersion says 3.0.1) package.preload keeps all five out, their users fall back (speech
   through the helper program) and the ready message says to run setup. Unreadable: load as
-  before. dispatch.lua's 3.0.1 callback cleanup also requires Lua 5.4.4.
+  before. dispatch.lua's 3.0.1 callback cleanup also requires Lua 5.4.4. guard_root_stack
+  (called before the first hook) wraps UE4SS's leaky registration functions (host.LEAKY) so
+  that while main.lua loads each call is followed by input_bridge.anchor_root_stack;
+  root_stack_loaded (before dispatch.open) logs "root stack: N hook threads kept in the
+  registry instead" (52 now). See the first hard-won rule.
 - diag.lua: log and trace files; wraps print so every module's log lands in the file.
 - dispatch.lua: the one game-thread dispatcher (run, later, every), throttled to 100 ms through
   persistent Blueprint ReceiveTick/Tick hooks. At most one ExecuteInGameThread fallback is
@@ -259,12 +263,15 @@ In the game's Mods\Wandsong\ folder:
   Films' lines come as standalone subtitles (BPAdd/UpdateStandaloneSubtitle), text only.
 - native/: prism_bridge.c, click_bridge.cpp, audio_bridge.cpp (synthesized sounds, including
   hop, climb, ledge; stop_all stops one-shots already playing, playing() counts them),
-  input_bridge.c (key, mouse_move, focused), lifetime_bridge.cpp (the
+  input_bridge.c (key, mouse_move, focused, anchor_root_stack from root_stack.cpp, which is
+  in the shared Lua library), lifetime_bridge.cpp (the
   deletion record: a delete listener registered through UE4SS.dll's exports; watch, alive,
   forget, clear, stats), static Lua 5.4.4 (UE4SS 3.0.1's version) built as UE4SS builds its
   own: as C++ and taking UE4SS's global Lua lock (lua_lock.h, lua_lock.cpp; each module's
-  lua_lock() says which), luahost test runner. helper/ and installer/ are the fallback speech exe and setup.
-- native/tests/: 53 checks including syntax, startup, controls, registry cleanup, dispatcher,
+  lua_lock() says which), luahost test runner (runs each script on a thread of the state, as
+  UE4SS runs main.lua; luahost_push_root_threads imitates make_hook_state). helper/ and
+  installer/ are the fallback speech exe and setup.
+- native/tests/: 54 checks including syntax, startup, controls, registry cleanup, dispatcher,
   navigation, scanner, subtitles, HUD feedback and the gameplay gate. Run `python tools/run_tests.py`
   from the repo root on Windows/Linux. Each test gets its own temporary runtime/config folder;
   the runner rejects dispatcher task errors as well as process failures. GitHub Actions also
@@ -272,6 +279,21 @@ In the game's Mods\Wandsong\ folder:
 
 ## Hard-won rules (each one cost a crash)
 
+- Never let UE4SS 3.0.1's hook threads pile up on the mod's root Lua stack. Its make_hook_state
+  (LuaMod.cpp) keeps each hook's Lua thread alive by lua_newthread on the root lua_State
+  (LuaMod::m_lua), and RegisterCustomEvent, RegisterLoadMapPre/PostHook, NotifyOnNewObject and
+  the rest of host.LEAKY never pop it (RegisterHook and ExecuteInGameThread do). main.lua runs on
+  another thread (m_main_lua), so nothing else pops them, and nothing makes room: the root
+  stack is 40 slots plus 5 spare, and from the 46th such registration on each one wrote a
+  thread over the next heap block. That was the startup heap corruption seen from Oct 7 to
+  Nov 17 (0xc0000374, corrupt free lists, faults in Steam's overlay and NVIDIA's driver): the
+  mod made 52. Under light page heap (Nov 30) the next block was the Lua registry and the first
+  fallback's luaL_ref crashed on it; the dump showed the 52 threads and the stack top 8 slots
+  past the block. host.guard_root_stack moves them into the registry after each call while
+  main.lua loads (native/root_stack.cpp). Make these registrations only while main.lua loads:
+  afterwards ExecuteInGameThread pushes and pops on the root stack from other threads, so a
+  late one is only logged and its thread stays there. New UE4SS versions: check
+  make_hook_state again.
 - Never let two threads take UE4SS registry references at once. UE4SS's luaL_ref/luaL_unref
   aren't atomic across threads (issue #1445): two at once can hand out the same reference, and
   a hook's function or Lua thread is then collected while still in use (heap corruption,

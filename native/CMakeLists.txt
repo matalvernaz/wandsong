@@ -16,7 +16,9 @@ set(LUA_SRC ${CMAKE_CURRENT_SOURCE_DIR}/lua-5.4.4/src)
 file(GLOB LUA_SOURCES ${LUA_SRC}/*.c)
 list(REMOVE_ITEM LUA_SOURCES ${LUA_SRC}/lua.c ${LUA_SRC}/luac.c ${LUA_SRC}/onelua.c ${LUA_SRC}/ltests.c)
 set_source_files_properties(${LUA_SOURCES} prism_bridge.c input_bridge.c luahost.c PROPERTIES LANGUAGE CXX)
-add_library(lua54 STATIC ${LUA_SOURCES} lua_lock.cpp)
+# root_stack.cpp: takes UE4SS 3.0.1's hook threads off the root Lua stack (input_bridge and the
+# test host expose it).
+add_library(lua54 STATIC ${LUA_SOURCES} lua_lock.cpp root_stack.cpp)
 target_include_directories(lua54 PUBLIC ${LUA_SRC} ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(lua54 PRIVATE _CRT_SECURE_NO_WARNINGS)
 set(LUA_LOCK_H ${CMAKE_CURRENT_SOURCE_DIR}/lua_lock.h)

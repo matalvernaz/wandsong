@@ -5,6 +5,9 @@ local diag = require("diag")   -- first: it captures every later log line
 -- Before any native module loads: they're only safe on the Lua they were built with.
 local host = require("host")
 host.guard()
+-- Before the first hook: UE4SS 3.0.1 leaves a Lua thread on its root Lua stack for every
+-- RegisterCustomEvent and the like, and past 45 they overwrote the heap (host.lua).
+host.guard_root_stack()
 -- No game-thread work until every module below has loaded (dispatch.lua, M.close): loading
 -- runs on UE4SS's event-loop thread, taking registry references the game thread mustn't race.
 local dispatch = require("dispatch")
@@ -103,6 +106,7 @@ end
 
 speech.say("Wandsong ready. Semicolon for help.")
 if host.problem then speech.say(host.problem, true) end
--- Everything is registered: game-thread work may start.
+-- Everything is registered: the root Lua stack is UE4SS's again, then game-thread work may start.
+host.root_stack_loaded()
 dispatch.open()
 print("[Wandsong] loaded\n")
