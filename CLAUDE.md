@@ -6,10 +6,11 @@ maintainer's private working notes and notebook, a separate private repo cloned 
 first. Then this file and docs/ROADMAP.md (the plan, based on a reference access mod for another
 game, the design Matt chose).
 
-Current handoff: the reliability update was implemented away from the game PC. Read
-[docs/TESTING_ON_GAME_PC.md](docs/TESTING_ON_GAME_PC.md) before deploying or changing it.
-Offline Windows/Linux tests pass; actual game verification remains outstanding. Do not
-confuse earlier game observations with proof that this revision fixes the freezes or steps.
+Current handoff (Nov 30, 2026): the startup heap corruption is fixed (ce2ac71, the first
+hard-won rule below). The next work is making the mod feel part of the game:
+[docs/NATIVE_FEEL.md](docs/NATIVE_FEEL.md). Read
+[docs/TESTING_ON_GAME_PC.md](docs/TESTING_ON_GAME_PC.md) before deploying: the reliability
+update's game checks are still outstanding, and earlier game observations don't prove them.
 
 October 9 audit fixes: [docs/AUDIT_FIXES-2026-10-09.md](docs/AUDIT_FIXES-2026-10-09.md)
 tracks both implementation batches (A01-A20, all fixed offline) and the game checks still
@@ -382,7 +383,12 @@ In the game's Mods\Wandsong\ folder:
   controls.lua's automatic settings fixes run only when the UE4SS global exists: any test that
   loads menus.lua (text_test) used to apply them to the real Input.ini.
 
-## Current status: reliability update awaiting game tests
+## Current status (Nov 30, 2026)
+
+The startup heap corruption is fixed: under light page heap a launch crashed at the first
+fallback before ce2ac71 and ran 16 minutes clean with it, and two normal launches with it were
+clean too (the normal crash was intermittent, so players' launches still count). Next: docs/NATIVE_FEEL.md. The reliability update below
+still awaits its game checks.
 
 Earlier game sessions confirmed menus/character creation, the Controls menu, tutorial text,
 scanner use, guide following with mouse steering, turning and intro audio description.
