@@ -52,8 +52,8 @@ Bolted on (each one a candidate):
 - Game sounds: proven at the title screen on Nov 30 (step 1 below). The mod plays the game's own
   Wwise events with AkGameplayStatics' PostEventAtLocation, called on its class default object
   (like the LineTraceSingle the mod calls on the Kismet one) with the live player controller as
-  the world. Not yet tried: posting in the world, whether an event is 2D or placed in 3D, and
-  which volume slider each event follows. Cues the game has no sound for (walls, ledges) stay in
+  the world. Posting in the world and 3D placement: proven the same night ("Placement result"
+  below). Not yet tried: which volume slider each event follows. Cues the game has no sound for (walls, ledges) stay in
   audio_bridge, but should follow the game's volume settings (PhoenixGameSettings:
   EffectsSoundVolume, SoundMuted, MonoAudio, read the way gamesettings.lua reads its
   accessibility values). They already stop outside gameplay, pause included (world.lua's gate
@@ -136,13 +136,23 @@ with Shift+F5 first: they play in the game's process). 707 events were loaded th
 - Placed in 3D, posted anywhere: revelio_ping (right post 23 right / 7 left, left post 23-28 /
   11-13, all four alternations; at 20 m 12 / 5, half the 5 m level and still placed; at 40 m
   lost in the cave's other sound) and BP_S_Container_Open (a chest: 16-25 against 7-8, both
-  sides, three alternations). The door's unlock_lock is placed but quiet.
+  sides, three alternations). The door's unlock_lock: inconclusive (its readings sat inside
+  that run's floor of 9 to 13).
 - 2D, the same in both ears: UI_Menu_Select, as expected.
 - Accepted but not heard over the cave's sound (no clear peak): revelio_page_shimmer and
   Navigation/GuidingMechanic_End_Play. A playing ID doesn't prove a sound is audible: audition
   every candidate with the meter before using it.
 - So the game's own world sounds can come from where a thing is, through the game's mixer.
-  Not yet known: their volume can't be set per post (the mod's quieter background layer would
-  need the event's RTPCs or an AkComponent), and whether the game's pause holds them. Stopping: audio.stop_all doesn't reach posted game sounds, so loops and the
+- A posted event plays at the game's own volume and pitch. The mod codes meaning in both: its
+  quieter background layer, and pitch (the beacon higher or lower with the path, a chest lower
+  than a collectible, a creature lower than a person). That can't ride on a borrowed sound as
+  is; the event's RTPCs or an AkComponent might allow it (untested). A borrowed sound keeps the
+  game's meaning instead: Revelio's ping means Revelio found something.
+- Measured from the camera: where the game's Wwise listener sits (camera or character) is
+  unknown, and audio_bridge listens from the character. That matters once game-placed and
+  mod-placed sounds play together.
+- Matt has heard only a 2D sound (step 1). Placement rests on the meter, which can't tell front
+  from back, or how it sounds to him.
+- Not yet known: whether the game's pause holds posted sounds. Stopping: audio.stop_all doesn't reach posted game sounds, so loops and the
 cutscene gate need something like UAvaAudioGameplayStatics StopPlayingID(int32&), untested, its
 by-reference parameter through dispatch.call_out.
