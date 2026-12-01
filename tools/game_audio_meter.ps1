@@ -10,8 +10,10 @@
 # runs it within the next second), and the slices show whether the level rose after it. A
 # peak meter sees the whole mix: music and ambience as well.
 #   ... -Probe tools\probe_wwise_play.lua -Before 'local TIMES = 4'   (Lua put in front of the probe)
+# -Channels prints each channel's peak per slice as well (left/right first), to tell where a
+# sound was placed: "12/3" is louder on the left.
 param([double]$Seconds = 4, [int]$SliceMs = 100, [string]$Process = "HogwartsLegacy", [string]$Probe = "",
-      [string]$Before = "", [string]$Win64 = "")
+      [string]$Before = "", [switch]$Channels, [string]$Win64 = "")
 $ErrorActionPreference = "Stop"
 if (-not $Win64) {
     $steam = (Get-ItemProperty "HKCU:\Software\Valve\Steam" -ErrorAction SilentlyContinue).SteamPath
@@ -74,6 +76,8 @@ namespace GameAudioMeter {
     [Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IAudioMeterInformation {
         [PreserveSig] int GetPeakValue(out float peak);
+        [PreserveSig] int GetMeteringChannelCount(out int count);
+        [PreserveSig] int GetChannelsPeakValues(int count, [Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 0)] float[] peaks);
     }
 
     public class Session {
@@ -82,6 +86,11 @@ namespace GameAudioMeter {
         public int State;
         internal IAudioMeterInformation Meter;
         public float Peak() { float p; return Meter.GetPeakValue(out p) == 0 ? p : -1f; }
+        public int Channels() { int n; return Meter.GetMeteringChannelCount(out n) == 0 ? n : 0; }
+        public float[] ChannelPeaks(int n) {
+            var peaks = new float[n];
+            return n > 0 && Meter.GetChannelsPeakValues(n, peaks) == 0 ? peaks : null;
+        }
     }
 
     public static class Finder {
@@ -126,7 +135,15 @@ $result = Join-Path $mod "dev_result.txt"
 $tmp = Join-Path $mod "dev_request.tmp"
 $slices = [int][Math]::Ceiling($Seconds * 1000 / $SliceMs)
 $peaks = @{}
-foreach ($s in $sessions) { $peaks[$s] = New-Object double[] $slices }
+$chanCount = @{}
+$chanPeaks = @{}
+foreach ($s in $sessions) {
+    $peaks[$s] = New-Object double[] $slices
+    $chanCount[$s] = if ($Channels) { $s.Channels() } else { 0 }
+    $rows = New-Object 'object[]' $slices
+    for ($i = 0; $i -lt $slices; $i++) { $rows[$i] = New-Object double[] ([Math]::Max(1, $chanCount[$s])) }
+    $chanPeaks[$s] = $rows
+}
 $clock = [Diagnostics.Stopwatch]::StartNew()
 $probeAt = -1
 while ($clock.ElapsedMilliseconds -lt $Seconds * 1000) {
@@ -141,6 +158,14 @@ while ($clock.ElapsedMilliseconds -lt $Seconds * 1000) {
     foreach ($s in $sessions) {
         $p = $s.Peak()
         if ($p -gt $peaks[$s][$slice]) { $peaks[$s][$slice] = $p }
+        $n = $chanCount[$s]
+        if ($n -gt 0) {
+            $cp = $s.ChannelPeaks($n)
+            if ($cp) {
+                $row = $chanPeaks[$s][$slice]
+                for ($c = 0; $c -lt $n; $c++) { if ($cp[$c] -gt $row[$c]) { $row[$c] = $cp[$c] } }
+            }
+        }
     }
     Start-Sleep -Milliseconds 10
 }
@@ -148,6 +173,13 @@ foreach ($s in $sessions) {
     $line = ($peaks[$s] | ForEach-Object { [int][Math]::Round($_ * 100) }) -join " "
     "pid $($s.Pid), session $($states[$s.State]) on $($s.Device)"
     "  peaks per $SliceMs ms: $line"
+    $n = $chanCount[$s]
+    if ($n -gt 0) {
+        $cells = foreach ($row in $chanPeaks[$s]) {
+            ($row | ForEach-Object { [int][Math]::Round($_ * 100) }) -join "/"
+        }
+        "  $n channels per $SliceMs ms: $($cells -join ' ')"
+    }
 }
 if ($probeAt -ge 0) {
     "  probe handed over in slice $probeAt (counting from 0); the mod runs it within 10 slices. Its result:"

@@ -107,12 +107,16 @@ In the game's Mods\Wandsong\ folder:
   second (never during loads) and writes dev_result.txt. Probes: tools\probe_statues.lua,
   tools\probe_spell_sampler.lua, tools\probe_lifetime.lua, tools\probe_gamecues.lua,
   tools\probe_target.lua, tools\probe_places.lua, tools\probe_wwise_list.lua (the game's loaded
-  sound events) and tools\probe_wwise_play.lua (plays one through the game's Wwise). Probes must
+  sound events), tools\probe_wwise_play.lua (plays one through the game's Wwise) and
+  tools\probe_wwise_place.lua (plays one to the camera's right, then left). Probes must
   follow the rules below (a probe that called
   IsValid on a closed screen crashed the game). Never register hooks from a probe.
 - Whether the game made a sound, without ears: `powershell -File tools\game_audio_meter.ps1`
   reads the game's audio session peak from Windows (the game keeps playing in the background);
-  `-Probe <probe.lua>` hands a probe to the mod one second in.
+  `-Probe <probe.lua>` hands a probe to the mod one second in (`-Before "local EVENT = '...'"`
+  sets its options: Lua single quotes, PowerShell drops inner double quotes), `-Channels`
+  prints left/right peaks. Mute Wandsong's world sounds (Shift+F5) first: they're in the same
+  process.
 
 ## Architecture (mod/Wandsong/Scripts)
 

@@ -125,6 +125,24 @@ What decides step 2 is placement: UI events are very likely 2D, so they can stan
 mod's play_ui sounds but not for anything played from where a thing is (people, enemies, doors,
 items, the beacon). Which candidate events are placed in 3D, and how far they carry, has to be
 measured in the world: post one to the listener's left, then right, and compare the meter's
-channel peaks. Stopping: audio.stop_all doesn't reach posted game sounds, so loops and the
+channel peaks.
+
+## Placement result (Nov 30, a new test character in the intro's cave, Story difficulty)
+
+tools/probe_wwise_place.lua posts an event 5 m to the camera's right, then left, alternating;
+game_audio_meter.ps1 -Channels reads the left and right peaks (Wandsong's own world sounds muted
+with Shift+F5 first: they play in the game's process). 707 events were loaded there.
+
+- Placed in 3D, posted anywhere: revelio_ping (right post 23 right / 7 left, left post 23-28 /
+  11-13, all four alternations; at 20 m 12 / 5, half the 5 m level and still placed; at 40 m
+  lost in the cave's other sound) and BP_S_Container_Open (a chest: 16-25 against 7-8, both
+  sides, three alternations). The door's unlock_lock is placed but quiet.
+- 2D, the same in both ears: UI_Menu_Select, as expected.
+- Accepted but not heard over the cave's sound (no clear peak): revelio_page_shimmer and
+  Navigation/GuidingMechanic_End_Play. A playing ID doesn't prove a sound is audible: audition
+  every candidate with the meter before using it.
+- So the game's own world sounds can come from where a thing is, through the game's mixer.
+  Not yet known: their volume can't be set per post (the mod's quieter background layer would
+  need the event's RTPCs or an AkComponent), and whether the game's pause holds them. Stopping: audio.stop_all doesn't reach posted game sounds, so loops and the
 cutscene gate need something like UAvaAudioGameplayStatics StopPlayingID(int32&), untested, its
 by-reference parameter through dispatch.call_out.
