@@ -49,15 +49,18 @@ Bolted on (each one a candidate):
 
 ## Leads, and what's proven about each
 
-- Game sounds: AkGameplayStatics has PostEventAtLocation, PostEventAtLocationByName and
-  PostEvent (sdk/CXXHeaderDump/AkAudio.hpp, the local class dump). Only the header is known:
-  never called yet. They're static functions on a class default object, like the LineTraceSingle
-  the mod already calls on the Kismet one. The object dump held 741 AkAudioEvent objects when it
-  was taken; which are menu, Revelio, collectible or chest sounds is unknown (a probe should list
-  them). Cues the game has no sound for (walls, ledges) stay in audio_bridge, but should follow
-  the game's volume settings (PhoenixGameSettings, read the way gamesettings.lua reads its
+- Game sounds: proven at the title screen on Nov 30 (step 1 below). The mod plays the game's own
+  Wwise events with AkGameplayStatics' PostEventAtLocation, called on its class default object
+  (like the LineTraceSingle the mod calls on the Kismet one) with the live player controller as
+  the world. Not yet tried: posting in the world, whether an event is 2D or placed in 3D, and
+  which volume slider each event follows. Cues the game has no sound for (walls, ledges) stay in
+  audio_bridge, but should follow the game's volume settings (PhoenixGameSettings:
+  EffectsSoundVolume, SoundMuted, MonoAudio, read the way gamesettings.lua reads its
   accessibility values). They already stop outside gameplay, pause included (world.lua's gate
   calls audio.stop_all).
+- Non-Wwise sound: UAvaAudioGameplayStatics has MusicStackAddModMusicAtLocation(USoundBase*),
+  a hint that the game can play Unreal's own sound assets as well. Untested; it matters only for
+  cues the game has no event for.
 - Revelio as the scan: BP_RevelioSpell_C is in the object dump (the name only; which events
   fire is untested). Idea: casting Revelio with the game's own key sounds what it reveals around
   the player, nearest first, and the scanner then browses that set.
@@ -80,8 +83,9 @@ Bolted on (each one a candidate):
 
 ## Proposed first steps (not confirmed)
 
-1. A probe at the front end that lists the loaded AkAudioEvent objects and plays one menu sound
-   through AkGameplayStatics, to hear whether it plays and follows the game's volume.
+1. Done Nov 30 (result below): a probe at the front end that lists the loaded AkAudioEvent
+   objects and plays one menu sound through AkGameplayStatics. It plays; the volume link is
+   untested.
 2. Then cues through Wwise wherever the game has a fitting sound, and audio_bridge following the
    game's volume and pause for the rest.
 3. The mod's settings in the game's Accessibility Options, its keys in the game's Controls.
@@ -91,3 +95,28 @@ Bolted on (each one a candidate):
 
 Full coverage (flying, puzzles, beasts, stealth, deeper combat, dialogue choices, later
 cutscenes) is the long tail in docs/ROADMAP.md.
+
+Matt (Nov 30): reworking how the mod works is fine where that's what it takes to feel native.
+
+## Step 1 result (Nov 30, game build 0x6adbd77d, mod dev ce2ac71)
+
+Done at the first-run Accessibility Options screen, no save loaded, the game behind Chrome.
+
+- tools/probe_wwise_list.lua: 388 AkAudioEvent objects loaded at the title (the Oct 5 dump,
+  taken in the intro, had 759). Among them: every menu sound (UI_Menu_Hover, Select, Deny,
+  Open, Close, Add, Subtract), the map, missions, loot, vendor, XP, stealth awareness (grey,
+  yellow, red), the aim reticle's target sounds (Lock_On_Target, Target_Switched), the options
+  sliders' samples, revelio_page_shimmer, BP_FieldGuidePage and BP_AncientMagicHotSpot, and
+  the game's guide path (Navigation/GuidingMechanic_CastGuiding, SplineGlow, End). "Motion"
+  events are controller rumble, not sound. The events' own data (IsInfinite, durations,
+  MaxAttenuationRadius) reads empty for all of them: loops can't be told from the data, only
+  from the name and by testing.
+- tools/probe_wwise_play.lua: UI_Menu_Select posted six times, every one accepted (playing IDs
+  12 to 24), no error, the game kept responding. Each post with its lookups took about 50 ms
+  (FindFirstOf for the controller falls back to FindAllOf); the mod itself would resolve the
+  controller by path.
+- tools/game_audio_meter.ps1 (the game's audio session peak, from Windows): the game keeps
+  playing sound in the background. With the title music at 1 out of 100, four posts 700 ms
+  apart showed as four peaks of 15 to 21. Matt heard it.
+- Not tested: the volume sliders (changing them means changing Matt's saved settings), 3D
+  placement (needs the world; the meter can tell left from right with per-channel peaks).
