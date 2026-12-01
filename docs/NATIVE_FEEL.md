@@ -103,7 +103,7 @@ Matt (Nov 30): reworking how the mod works is fine where that's what it takes to
 Done at the first-run Accessibility Options screen, no save loaded, the game behind Chrome.
 
 - tools/probe_wwise_list.lua: 388 AkAudioEvent objects loaded at the title (the Oct 5 dump,
-  taken in the intro, had 759). Among them: every menu sound (UI_Menu_Hover, Select, Deny,
+  taken in the intro, had 712 under /Game/WWise/Events). Among them: every menu sound (UI_Menu_Hover, Select, Deny,
   Open, Close, Add, Subtract), the map, missions, loot, vendor, XP, stealth awareness (grey,
   yellow, red), the aim reticle's target sounds (Lock_On_Target, Target_Switched), the options
   sliders' samples, revelio_page_shimmer, BP_FieldGuidePage and BP_AncientMagicHotSpot, and
@@ -111,12 +111,20 @@ Done at the first-run Accessibility Options screen, no save loaded, the game beh
   events are controller rumble, not sound. The events' own data (IsInfinite, durations,
   MaxAttenuationRadius) reads empty for all of them: loops can't be told from the data, only
   from the name and by testing.
-- tools/probe_wwise_play.lua: UI_Menu_Select posted six times, every one accepted (playing IDs
-  12 to 24), no error, the game kept responding. Each post with its lookups took about 50 ms
-  (FindFirstOf for the controller falls back to FindAllOf); the mod itself would resolve the
-  controller by path.
+- tools/probe_wwise_play.lua: UI_Menu_Select posted seven times, every one accepted (playing
+  IDs 12, 15, 18, 19, 22, 23, 24), no error, the game kept responding. The three repeats, each
+  with all its lookups, stayed under the dispatcher's 40 ms slow mark; a dev request as a whole
+  (compiling the probe included) took 50 to 59 ms.
 - tools/game_audio_meter.ps1 (the game's audio session peak, from Windows): the game keeps
   playing sound in the background. With the title music at 1 out of 100, four posts 700 ms
   apart showed as four peaks of 15 to 21. Matt heard it.
 - Not tested: the volume sliders (changing them means changing Matt's saved settings), 3D
   placement (needs the world; the meter can tell left from right with per-channel peaks).
+
+What decides step 2 is placement: UI events are very likely 2D, so they can stand in for the
+mod's play_ui sounds but not for anything played from where a thing is (people, enemies, doors,
+items, the beacon). Which candidate events are placed in 3D, and how far they carry, has to be
+measured in the world: post one to the listener's left, then right, and compare the meter's
+channel peaks. Stopping: audio.stop_all doesn't reach posted game sounds, so loops and the
+cutscene gate need something like UAvaAudioGameplayStatics StopPlayingID(int32&), untested, its
+by-reference parameter through dispatch.call_out.
