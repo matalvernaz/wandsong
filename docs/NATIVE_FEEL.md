@@ -167,3 +167,21 @@ with Shift+F5 first: they play in the game's process). 707 events were loaded th
 - Not yet known: whether the game's pause holds posted sounds. Stopping: audio.stop_all doesn't reach posted game sounds, so loops and the
 cutscene gate need something like UAvaAudioGameplayStatics StopPlayingID(int32&), untested, its
 by-reference parameter through dispatch.call_out.
+
+## The first swap: the scanner's pick (Dec 3)
+
+Listening test in the world (tools/probe_audition_ping.lua, Gemma following Fig up to the
+ruins, the game behind Chrome): the game's revelio_ping 5 m right, then left, then the mod's
+pick sound ("item" at pitch 1.25) at the same spots. Matt: "The game sound was clearer than the
+mod one but I heard both."
+
+So the scanner's pick now beats with the game's Revelio ping, whatever its kind (puzzle knights
+keep their bells): one sound meaning "your pick", standing out from the background layer, whose
+kind sounds stay the mod's for now. The scanner has already said what it is. Farther than 20 m
+it's posted 20 m away in its direction (the ping was still placed at 20 m and lost at 40 m in
+the cave; the scanner reaches 40 m). gamesound.lua does the posting; where the game's ping
+can't play, the mod's own sound stands in. The sound legend's entry plays the game's ping.
+
+Not yet seen in the game: the swap itself (needs a restart to deploy), whether a ping every
+1.5 s reads as a beat or gets tiring, whether it can be confused with casting Revelio, and how
+it carries in the open air and in Hogwarts.

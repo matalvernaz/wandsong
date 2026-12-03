@@ -19,6 +19,7 @@ local speech = require("speech")
 local state = require("state")
 local keys = require("keys")
 local diag = require("diag")
+local gamesound = require("gamesound")
 
 local M = {}
 
@@ -908,6 +909,31 @@ local function sound_at(x, y, z, volume, sound, pitch, label)
     state.cue(label .. " " .. state.where(px, py, yaw_now, x, y))
 end
 
+-- The scanner's pick beats with the game's own Revelio ping, whatever its kind (Matt, Dec 3,
+-- hearing both beside him: the game's was "clearer than the mod one"): one sound that means
+-- "your pick", standing out from the background layer's kind sounds. The scanner has already
+-- said what it is. Farther than PICK_GAME_MAX_CM it's posted that far away in its direction:
+-- the ping was still placed at 20 m but lost under the cave's sound at 40 m (Nov 30), and the
+-- scanner reaches 40 m; the spoken distance says how far. If the game's sound can't play here,
+-- the mod's own sound stands in (sound_at).
+local PICK_GAME_EVENT, PICK_GAME_MAX_CM = "revelio", 2000
+
+local function pick_sound(x, y, z, label)
+    local context = resolve(ctrl_path) or resolve(pawn_path)
+    if not context then return false end
+    local lx, ly, lz = px, py, pz + 60
+    local tx, ty, tz = x, y, z + 60
+    local dx, dy, dz = tx - lx, ty - ly, tz - lz
+    local d = math.sqrt(dx * dx + dy * dy + dz * dz)
+    if d > PICK_GAME_MAX_CM then
+        local k = PICK_GAME_MAX_CM / d
+        tx, ty, tz = lx + dx * k, ly + dy * k, lz + dz * k
+    end
+    if not gamesound.post(PICK_GAME_EVENT, tx, ty, tz, context) then return false end
+    state.cue(label .. " " .. state.where(px, py, yaw_now, x, y))
+    return true
+end
+
 local function ambient()
     if not in_game or not audio or not M.sounds_enabled() or state.loading() then return end
     local now = os.clock()
@@ -939,7 +965,9 @@ local function ambient()
                 local sound = n.sound or (n.kind ~= "statue" and TRACK_SOUND)
                 if sound and d <= math.max(TRACK_RANGE_CM, n.range) then
                     tracked_heard, n.heard_at = true, now
-                    sound_at(x, y, z, STEADY_VOLUME, sound, n.sound and n.pitch or TRACK_PITCH, n.name)
+                    if not pick_sound(x, y, z, n.name) then
+                        sound_at(x, y, z, STEADY_VOLUME, sound, n.sound and n.pitch or TRACK_PITCH, n.name)
+                    end
                     return
                 end
             end
@@ -1081,6 +1109,16 @@ end
 function M.preview(name, pitch)
     if audio and not speech.is_muted() then return audio.play_ui(name, 0.8, pitch or 1.0) end
     return false
+end
+
+--- Play one of the game's own sounds (a gamesound.EVENTS key) a metre in front of the player,
+--- for the sound legend. Only where there's a player to play it from.
+function M.preview_game(event)
+    if speech.is_muted() then return false end
+    local context = resolve(ctrl_path) or resolve(pawn_path)
+    if not context then return false end
+    local r = math.rad(yaw_now)
+    return gamesound.post(event, px + 100 * math.cos(r), py + 100 * math.sin(r), pz + 60, context) ~= nil
 end
 
 keys.action{

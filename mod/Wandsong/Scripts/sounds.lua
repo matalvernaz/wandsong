@@ -12,7 +12,7 @@ local LEGEND = {
     { "item", "Collectible, like a Field Guide page: a bright sparkle." },
     { "item", "Chest: the same sparkle, lower.", 0.8 },
     { "note", "Ancient magic hotspot: a deep bell from where ancient magic gathers, even far off. The game leads sighted players there with wisps of light.", 0.6 },
-    { "item", "Something to use you picked with the scanner, like a lever: a higher sparkle, until you reach it.", 1.25 },
+    { game = "revelio", text = "The thing you picked with the scanner: the game's own Revelio ping from where it is, until you reach it. Where the game's ping can't play, a higher sparkle stands in." },
     { "ping", "Objective beacon: a ping from a point about 8 metres along the game's route to your objective. Follow it and you follow the path. Higher means the path goes up, lower means down." },
     { "arrive", "Arrived at your objective, or at the thing you picked with the scanner." },
     { "step", "Footstep: one per stride while you walk. No steps means you're standing still." },
@@ -45,11 +45,11 @@ function M.items()
     local items = { { text = "Each sound below plays when you press it. Positioned sounds come from where the thing is; these previews play in the centre." },
                     { text = "Nearby things sound once as they come near, again as you pass close to a door, chest or collectible, and otherwise softly every 20 seconds. Enemies keep growling, and the thing you picked with the scanner keeps sounding until you reach it." } }
     for _, e in ipairs(LEGEND) do
-        local name, text, pitch = e[1], e[2], e[3]
-        items[#items + 1] = {
-            text = text, button = true,
-            on_press = function() world.preview(name, pitch) end,
-        }
+        local name, text, pitch = e[1], e[2] or e.text, e[3]
+        -- The game's own sounds (gamesound.lua) play through the game, from in front of you.
+        local play = e.game and function() world.preview_game(e.game) end
+            or function() world.preview(name, pitch) end
+        items[#items + 1] = { text = text, button = true, on_press = play }
     end
     return items
 end

@@ -33,8 +33,9 @@ local function sections()
           k("scan_cat_next") .. " and " .. k("scan_cat_prev") .. " pick a category: the quest objective, " ..
           "people, enemies, creatures, chests, collectibles, doors or things to use; empty ones are skipped. " ..
           k("scan_repeat") .. " also turns you to face it, and " .. k("scan_walk") .. " walks you there. " ..
-          "The thing the scanner names keeps sounding from where it is until you reach it, then you hear " ..
-          "the arrival sound; things to use, silent otherwise, sparkle higher. " .. k("scan_repeat") ..
+          "The thing the scanner names keeps sounding from where it is, with the game's own Revelio ping, " ..
+          "until you reach it, then you hear " ..
+          "the arrival sound. " .. k("scan_repeat") ..
           " picks it again." },
         { "Getting where you're going",
           k("autowalk") .. " walks you along the game's route to your objective, or follows the person " ..

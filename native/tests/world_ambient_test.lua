@@ -129,4 +129,48 @@ local arrivals=#ui_plays
 world.track("/Game/Hall.Door")
 t.run(3)
 assert(world.tracked()==nil and #ui_plays==arrivals,"a thing picked while beside it isn't tracked")
-print(string.format("world ambient test passed (30 s in the corridor: %d background sounds, %d growls; %d beats of the picked lever)", #bg, #foe, #lever_plays))
+
+-- The game's own Revelio ping for the pick, once the game's sound can be found (above it
+-- couldn't, and the mod's sparkle stood in). Far off, it's posted 20 m away in its direction.
+local gamesound=require("gamesound")
+local posts,mode={}, "play"
+obj("AkAudioEvent",gamesound.EVENTS.revelio,{})
+obj("AkGameplayStatics","/Script/AkAudio.Default__AkGameplayStatics",{PostEventAtLocation=function(_,ev,at,rot,name,ctx)
+    posts[#posts+1]={at=t.now,x=at.X,y=at.Y,z=at.Z,ev=ev,ctx=ctx}
+    if mode=="throw" then error("boom") end
+    return mode=="refuse" and 0 or 7
+end})
+pawn.RootComponent.RelativeLocation.X,pawn.RootComponent.RelativeLocation.Y=3000,0
+t.run(2)
+local chest_full=function(p) return at_xy(chest)(p) and p.volume==0.7 end
+world.track("/Game/Hall.Chest")
+local game_from=t.now
+t.run(6)
+assert(#posts>=3,"the pick beats with the game's ping: "..#posts)
+for _,p in ipairs(posts) do
+    assert(p.ev==objects[gamesound.EVENTS.revelio],"the Revelio ping is posted")
+    assert(p.ctx==pawn,"from the player's world")
+    local dx,dy,dz=p.x-3000,p.y-0,p.z-60
+    local d=math.sqrt(dx*dx+dy*dy+dz*dz)
+    assert(math.abs(d-2000)<1,"posted 20 m away, not 32: "..d)
+    assert(math.abs(dx/d-(-3000/3195.3))<0.01 and math.abs(dy/d-(-1100/3195.3))<0.01,"in the chest's direction")
+end
+assert(#window(game_from,t.now,chest_full)==0,"no mod sparkle doubles the game's ping")
+local game_beats=#posts
+
+-- Refused by the game: the mod's own sound stands in, and the game is asked again next time.
+mode="refuse"
+local refused_from=t.now
+t.run(4)
+assert(#window(refused_from,t.now,chest_full)>=2,"refused: the mod's sparkle stands in")
+assert(gamesound.status().errors==0,"a refusal isn't an error")
+
+-- Errors: three, then the game's sounds are left alone for the session.
+mode="throw"
+local before_errors=#posts
+local thrown_from=t.now
+t.run(9)
+assert(#posts-before_errors==3,"three failed calls, then no more: "..(#posts-before_errors))
+assert(gamesound.status().off,"left alone after three errors")
+assert(#window(thrown_from,t.now,chest_full)>=5,"the mod's sparkle keeps the beat")
+print(string.format("world ambient test passed (30 s in the corridor: %d background sounds, %d growls; %d beats of the picked lever; %d game pings for the picked chest)", #bg, #foe, #lever_plays, game_beats))

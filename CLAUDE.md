@@ -161,7 +161,13 @@ In the game's Mods\Wandsong\ folder:
 - controls.lua: unified Controls menu over the game's Input.ini; no-mouse preset; automatic
   screen-reader fix (game actions only on Caps Lock/Insert/numpad move; LockOn -> Period).
   Conflict checks include the base game key even with modifiers, plus movement axes.
-- sounds.lua: sound legend. guide.lua: the in-world guide (help key in the world).
+- sounds.lua: sound legend (entries with `game` preview the game's own sound). guide.lua: the
+  in-world guide (help key in the world).
+- gamesound.lua: the game's own Wwise events, posted at a world point with AkGameplayStatics
+  PostEventAtLocation on its class default object; the caller passes a freshly resolved world
+  context (player controller, else pawn). Event and statics looked up fresh on every post, full
+  name checked; a refusal (playing ID 0) falls back quietly, three errors leave the game's
+  sounds alone for the session. Only auditioned events go in M.EVENTS (revelio_ping so far).
   tips.lua: one-time tips remembered in tips_seen.txt (welcome, first enemy, hop/climb/drop).
 - world.lua: world things are snapshots from scan passes (one FindAllOf, every property read
   in that tick, readers added with world.on_scan); nothing looks a world actor up by path
@@ -183,6 +189,9 @@ In the game's Mods\Wandsong\ folder:
   out to 40 m until the player is within 2 m (then "arrive"); everything else sounds once on
   coming into range, once when passed within 4 m (doors, chests, collectibles, magic), then
   every 20 s, at volume 0.45, the nearest 4 of each kind, never two within 0.8 s.
+  The pick beats with the game's own Revelio ping (Matt, Dec 3: clearer than the mod's),
+  whatever its kind (puzzle knights keep their bells), posted at most 20 m away in its
+  direction; the mod's own sound stands in where the game's can't play.
   native/tests/world_ambient_test.lua measures a crowded corridor.
   Films (Content\Movies\FMV: the Pensieve memories, seasons, credits) play with the player's
   InCinematic off: the gate also asks the cinematic Bink player (MP_PlayBinkMedia:IsPlaying,
