@@ -61,9 +61,19 @@ Bolted on (each one a candidate):
 - Non-Wwise sound: UAvaAudioGameplayStatics has MusicStackAddModMusicAtLocation(USoundBase*),
   a hint that the game can play Unreal's own sound assets as well. Untested; it matters only for
   cues the game has no event for.
-- Revelio as the scan: BP_RevelioSpell_C is in the object dump (the name only; which events
-  fire is untested). Idea: casting Revelio with the game's own key sounds what it reveals around
-  the player, nearest first, and the scanner then browses that set.
+- Revelio adds to the scan, never replaces it (Matt, Dec 3: "you should be able to scan when
+  the player can. If it was limited to when you learned the spell you'd get it after everybody
+  else"). The scanner is sight: a sighted player sees chests, doors and people from the first
+  moment, before any spell lesson. So the scanner and the passive world sounds stay available
+  from the start, and Revelio's audio version adds only what Revelio adds for a sighted player:
+  hidden things revealed and things highlighted through walls, as its wave spreads. Leads in the
+  game's code (Phoenix.hpp, untested): ARevelioSpellTool (BP_RevelioSpell_C) has CurrentRadius,
+  CurrentInnerRadius and RevelioComponents (URevealComponent, one per revealed thing, each with
+  FRevealData), separate effects for interactive, important, hidden, enemy and tagged things,
+  and HiddenObjectRange; MapSubSystem has OnRevelioStart(RevelioViewMeters) and OnRevelioEnd;
+  field guide hotspots have RevealedByRevelio and HintedByRevelio. A function in the header
+  doesn't prove a hook sees it (gamecues found native callers bypass RegisterHook). The Revelio
+  lesson comes in the Gringotts vault, after the intro's cave.
 - The game's map: places.lua already reads MapSubSystem's per-category UBeaconInfo lists (F11).
   Idea: that list opens when the game's own map does.
 - Options and Controls: the game's Accessibility Options (UI_BP_SettingsDetails_C) and Controls
@@ -91,7 +101,8 @@ Bolted on (each one a candidate):
 3. The mod's settings in the game's Accessibility Options, its keys in the game's Controls.
 4. No startup announcement (a short game-style cue or nothing); where the F6 guide belongs is
    Matt's call.
-5. With a character in the world: Revelio as the scan, the map key, the journal.
+5. With a character in the world: Revelio's own audio version (on top of the scan, see the
+   leads), the map key, the journal.
 
 Full coverage (flying, puzzles, beasts, stealth, deeper combat, dialogue choices, later
 cutscenes) is the long tail in docs/ROADMAP.md.
