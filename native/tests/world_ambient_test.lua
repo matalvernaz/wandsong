@@ -158,6 +158,19 @@ end
 assert(#window(game_from,t.now,chest_full)==0,"no mod sparkle doubles the game's ping")
 local game_beats=#posts
 
+-- A picked enemy keeps its growl, the threat cue, rather than the pick's ping.
+pawn.RootComponent.RelativeLocation.X=0
+t.run(1)
+world.track("/Game/Hall.Goblin")
+local foe_from,posts_before=t.now,#posts
+t.run(4)
+assert(#posts==posts_before,"no game ping for a picked enemy")
+assert(#window(foe_from,t.now,function(p) return p.name=="enemy" and at_xy(goblin)(p) end)>=2,
+    "a picked enemy keeps growling")
+world.track("/Game/Hall.Chest")
+pawn.RootComponent.RelativeLocation.X=3000
+t.run(1)
+
 -- Refused by the game: the mod's own sound stands in, and the game is asked again next time.
 mode="refuse"
 local refused_from=t.now

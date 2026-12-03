@@ -23,7 +23,8 @@ M.EVENTS = {
 local STATICS = "/Script/AkAudio.Default__AkGameplayStatics"
 local MAX_ERRORS = 3
 local errors, off = 0, false
-local missing = {}        -- event path -> true once its absence is logged
+local noted = {}          -- "reason event" -> true once logged: each way of not playing, once
+local playing = {}        -- event path -> true once it has played this session (logged once)
 
 local function full_path(o)
     local full
@@ -50,26 +51,31 @@ local function fail(why)
     end
 end
 
+local function short(path) return type(path) == "string" and (path:match("([^/.]+)$") or path) or "?" end
+
+-- Every way of not playing is logged once per event, so the log says which the player got.
+local function skip(reason, path)
+    local key = reason .. " " .. tostring(path)
+    if not noted[key] then
+        noted[key] = true
+        diag.log("game sound " .. short(path) .. " not played: " .. reason .. " (the mod's own sound stands in)")
+    end
+    return nil, reason
+end
+
 --- Plays the event (a key of M.EVENTS or a full object path) at x, y, z in centimetres.
 --- context: a live object in the world (the player controller, else the pawn), resolved
 --- this tick. Returns the playing ID, or nil and why not.
 function M.post(event, x, y, z, context)
-    if off then return nil, "off this session" end
     local path = M.EVENTS[event] or event
-    if type(path) ~= "string" then return nil, "no event" end
-    if not context then return nil, "no world context" end
+    if off then return nil, "off this session" end
+    if type(path) ~= "string" then return skip("no such event", event) end
+    if not context then return skip("no world context", path) end
     local ev = find(path)
-    if not ev then
-        if not missing[path] then
-            missing[path] = true
-            diag.log("game sound not loaded here: " .. path)
-        end
-        return nil, "not loaded"
-    end
-    missing[path] = nil
+    if not ev then return skip("not loaded here", path) end
     local statics = find(STATICS)
-    if not statics then return nil, "AkGameplayStatics not found" end
-    diag.trace("game sound " .. (path:match("([^/.]+)$") or path))
+    if not statics then return skip("AkGameplayStatics not found", path) end
+    diag.trace("game sound " .. short(path))
     local ok, id = pcall(function()
         return statics:PostEventAtLocation(ev, { X = x, Y = y, Z = z }, { Pitch = 0, Yaw = 0, Roll = 0 }, "", context)
     end)
@@ -78,7 +84,11 @@ function M.post(event, x, y, z, context)
         return nil, "error"
     end
     -- Wwise's AK_INVALID_PLAYING_ID: refused, nothing plays (not counted as an error).
-    if type(id) ~= "number" or id == 0 then return nil, "refused" end
+    if type(id) ~= "number" or id == 0 then return skip("refused by the game (" .. tostring(id) .. ")", path) end
+    if not playing[path] then
+        playing[path] = true
+        diag.log(string.format("game sound %s playing (ID %d), the first this session", short(path), id))
+    end
     return id
 end
 
